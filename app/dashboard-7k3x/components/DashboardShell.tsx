@@ -24,7 +24,6 @@ export default function DashboardShell({ data }: { data: DashboardData }) {
             <CalendarTab
               appointments={data.appointments}
               clinicTimezone={data.clinicTimezone}
-              clinicPhone={data.clinicPhone}
             />
           )}
           {activeTab === 'appointments' && (

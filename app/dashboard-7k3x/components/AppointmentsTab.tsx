@@ -106,8 +106,8 @@ export default function AppointmentsTab({ appointments, stats, clinicId, clinicT
       }
       closeModal();
       router.refresh();
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError((e as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -125,8 +125,8 @@ export default function AppointmentsTab({ appointments, stats, clinicId, clinicT
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to cancel');
       router.refresh();
-    } catch (e: any) {
-      alert(e.message);
+    } catch (e: unknown) {
+      alert((e as Error).message);
     } finally {
       setCancellingId(null);
     }
@@ -290,9 +290,7 @@ export default function AppointmentsTab({ appointments, stats, clinicId, clinicT
                           >
                             Transcript
                           </Link>
-                        ) : (
-                          !('confirmed' === appt.status) || null
-                        )}
+                        ) : null}
                       </div>
                     </td>
                   </tr>

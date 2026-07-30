@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ClinicSettings } from '../types';
 
@@ -40,8 +40,8 @@ export default function SettingsTab({ settings }: { settings: ClinicSettings }) 
       if (!res.ok) throw new Error(data.error || 'Save failed');
       showToast('Changes saved');
       router.refresh();
-    } catch (e: any) {
-      showToast(e.message, false);
+    } catch (e: unknown) {
+      showToast((e as Error).message, false);
     } finally {
       setSaving(null);
     }
@@ -87,8 +87,8 @@ export default function SettingsTab({ settings }: { settings: ClinicSettings }) 
       if (!res.ok) throw new Error(data.error || 'Failed');
       showToast('Password updated');
       setPw({ current: '', next: '', confirm: '' });
-    } catch (e: any) {
-      showToast(e.message, false);
+    } catch (e: unknown) {
+      showToast((e as Error).message, false);
     } finally {
       setPwSaving(false);
     }
@@ -149,7 +149,7 @@ export default function SettingsTab({ settings }: { settings: ClinicSettings }) 
     <div className="flex-1 space-y-6 pb-16 max-w-2xl">
       <div>
         <h2 className="text-3xl font-bold tracking-tight text-[#181c23]">Settings</h2>
-        <p className="text-[#555f6f] text-sm mt-1">Manage your clinic profile, Tara's voice, and booking preferences.</p>
+        <p className="text-[#555f6f] text-sm mt-1">Manage your clinic profile, Tara&apos;s voice, and booking preferences.</p>
       </div>
 
       {/* ── Card 1: Business Profile ── */}
@@ -172,7 +172,7 @@ export default function SettingsTab({ settings }: { settings: ClinicSettings }) 
             <label className={labelCls}>Address Tara gives callers in emergencies</label>
             <input className={inputCls} value={profile.address} placeholder="e.g. 123 Main Street, San Jose, CA 95101"
               onChange={e => setProfile(p => ({ ...p, address: e.target.value }))} />
-            <p className="text-[10px] text-[#555f6f] mt-1">When a patient says they have a dental emergency, Tara says "Please come to [this address] right away."</p>
+            <p className="text-[10px] text-[#555f6f] mt-1">When a patient says they have a dental emergency, Tara says &quot;Please come to [this address] right away.&quot;</p>
           </div>
 
           <div>
@@ -220,7 +220,7 @@ export default function SettingsTab({ settings }: { settings: ClinicSettings }) 
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full">
                   Not connected
                 </span>
-                <div className="text-xs text-[#555f6f] mt-0.5">Tara can't book appointments without this.</div>
+                <div className="text-xs text-[#555f6f] mt-0.5">Tara can&apos;t book appointments without this.</div>
               </div>
             </div>
             <button className="text-xs font-bold text-white bg-[#0058bc] px-4 py-2 rounded-xl hover:bg-[#0046a0] transition-colors">

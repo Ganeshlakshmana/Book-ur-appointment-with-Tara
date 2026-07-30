@@ -63,8 +63,8 @@ export default function PatientsTab({ patients: initial }: { patients: PatientUI
       setSelectedPatient(p => p ? { ...p, name: editForm.name, email: editForm.email || null, notes: editForm.notes || null } : null);
       setEditMode(false);
       router.refresh();
-    } catch (e: any) {
-      setEditError(e.message);
+    } catch (e: unknown) {
+      setEditError((e as Error).message);
     } finally {
       setEditSaving(false);
     }
@@ -80,8 +80,8 @@ export default function PatientsTab({ patients: initial }: { patients: PatientUI
       setPatients(prev => prev.filter(p => p.id !== selectedPatient.id));
       setSelectedPatient(null);
       router.refresh();
-    } catch (e: any) {
-      alert(e.message);
+    } catch (e: unknown) {
+      alert((e as Error).message);
     } finally {
       setDeleting(false);
     }

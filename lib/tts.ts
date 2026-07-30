@@ -1,5 +1,4 @@
 import { supabase, AUDIO_BUCKET } from './supabase';
-import crypto from 'crypto';
 
 export async function generateSpeech(text: string): Promise<string> {
   const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
@@ -30,7 +29,7 @@ export async function generateSpeech(text: string): Promise<string> {
   }
 
   const buffer = Buffer.from(await res.arrayBuffer());
-  const filename = `${crypto.randomUUID()}.mp3`;
+  const filename = `${globalThis.crypto.randomUUID()}.mp3`;
 
   const { error: uploadErr } = await supabase.storage
     .from(AUDIO_BUCKET)

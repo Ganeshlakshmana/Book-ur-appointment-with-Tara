@@ -39,7 +39,7 @@ function toMinutes(iso: string, tz: string) {
 }
 
 function layoutEvents(events: PositionedEvent[]): PositionedEvent[] {
-  // simple overlap detection — assign columns
+  // Assign each event to the first column where it doesn't overlap any existing event.
   const result: PositionedEvent[] = [];
   const columns: { end: number }[][] = [];
 
@@ -62,18 +62,25 @@ function layoutEvents(events: PositionedEvent[]): PositionedEvent[] {
     }
   }
 
-  // set totalCols for each event based on day group
-  const maxCol = columns.length;
-  return result.map((ev) => ({ ...ev, totalCols: maxCol }));
+  // Compute totalCols per-event: the number of columns active during that event's time range.
+  // This prevents events from being unnecessarily narrow when they don't truly overlap.
+  return result.map((ev) => {
+    const startMin = ev.top / (HOUR_PX / 60);
+    const endMin   = startMin + ev.height / (HOUR_PX / 60);
+    const activeCols = columns.filter((col) =>
+      col.some((e) => e.end > startMin && (endMin > (startMin))) // col used during this slot
+    );
+    return { ...ev, totalCols: Math.max(activeCols.length, ev.col + 1) };
+  });
 }
+
 
 interface CalendarTabProps {
   appointments: AppointmentUI[];
   clinicTimezone: string;
-  clinicPhone: string;
 }
 
-export default function CalendarTab({ appointments, clinicTimezone, clinicPhone }: CalendarTabProps) {
+export default function CalendarTab({ appointments, clinicTimezone }: CalendarTabProps) {
   const [weekOffset, setWeekOffset]     = useState(0);
   const [gcalEvents, setGcalEvents]     = useState<GCalEvent[]>([]);
   const [loading, setLoading]           = useState(false);
@@ -222,7 +229,7 @@ export default function CalendarTab({ appointments, clinicTimezone, clinicPhone 
             </div>
 
             {/* Day columns */}
-            {weekDays.map((day, di) => {
+            {weekDays.map((day) => {
               const dayEvents = getEventsForDay(day);
               const isToday   = day.hasSame(now, 'day');
               return (

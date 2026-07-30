@@ -1,7 +1,19 @@
+/** Mirrors the OpenAI ChatCompletionMessageToolCall shape without importing from openai. */
+export interface ToolCallFunction {
+  name: string;
+  arguments: string; // JSON-encoded string
+}
+
+export interface ToolCall {
+  id: string;
+  type: 'function';
+  function: ToolCallFunction;
+}
+
 export type ConversationMessage = {
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string | null;
-  tool_calls?: any[];
+  tool_calls?: ToolCall[];
   tool_call_id?: string;
 };
 

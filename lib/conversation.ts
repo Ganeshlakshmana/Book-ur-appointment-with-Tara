@@ -1,16 +1,23 @@
+import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { openai, OPENAI_MODEL } from './openai';
 import { systemPrompt, TOOLS } from './prompt';
 import { getConversation, saveConversation } from './db';
-import type { ConversationMessage, Clinic } from '@/types';
-
-const BASE_URL = process.env.PUBLIC_BASE_URL!;
+import type { ConversationMessage, ToolCall, Clinic } from '@/types';
 
 type TurnResult = {
   reply: string;
   shouldHangup: boolean;
 };
 
-async function callTool(name: string, args: any, callSid: string, clinic: Clinic | null): Promise<any> {
+async function callTool(
+  name: string,
+  args: Record<string, unknown>,
+  callSid: string,
+  clinic: Clinic | null,
+): Promise<unknown> {
+  const BASE_URL = process.env.PUBLIC_BASE_URL;
+  if (!BASE_URL) throw new Error('Missing PUBLIC_BASE_URL env var');
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
@@ -58,9 +65,12 @@ export async function runTurn(callSid: string, userText: string, clinic: Clinic 
     console.log(`[${callSid}] step=openai_call turn=${safetyCounter} messages=${conversation.length}`);
     const t0 = Date.now();
 
+    // Cast to OpenAI's expected type — ConversationMessage is structurally compatible
+    const messages = conversation as unknown as ChatCompletionMessageParam[];
+
     const completion = await openai.chat.completions.create({
       model: OPENAI_MODEL,
-      messages: conversation as any,
+      messages,
       tools: TOOLS,
       tool_choice: 'auto',
       temperature: 0.6,
@@ -69,12 +79,19 @@ export async function runTurn(callSid: string, userText: string, clinic: Clinic 
     console.log(`[${callSid}] step=openai_done ms=${Date.now() - t0}`);
 
     const msg = completion.choices[0].message;
-    conversation.push(msg as any);
+
+    // Store only the fields we serialise — avoids absorbing SDK-internal fields
+    const storedMsg: ConversationMessage = {
+      role: msg.role,
+      content: msg.content,
+      tool_calls: msg.tool_calls as ToolCall[] | undefined,
+    };
+    conversation.push(storedMsg);
 
     if (msg.tool_calls && msg.tool_calls.length > 0) {
       for (const tc of msg.tool_calls) {
         if (tc.type !== 'function') continue;
-        let args: any = {};
+        let args: Record<string, unknown> = {};
         try { args = JSON.parse(tc.function.arguments); } catch { args = {}; }
 
         console.log(`[${callSid}] step=tool_call name=${tc.function.name} args=${JSON.stringify(args)}`);
@@ -82,7 +99,9 @@ export async function runTurn(callSid: string, userText: string, clinic: Clinic 
         const result = await callTool(tc.function.name, args, callSid, clinic);
         console.log(`[${callSid}] step=tool_done name=${tc.function.name} ms=${Date.now() - t1}`);
 
-        if (tc.function.name === 'book_appointment' && result.success) bookedThisTurn = true;
+        if (tc.function.name === 'book_appointment' && (result as Record<string, unknown>)?.success) {
+          bookedThisTurn = true;
+        }
 
         conversation.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result) });
       }
